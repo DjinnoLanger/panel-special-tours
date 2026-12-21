@@ -200,8 +200,44 @@ function boton(id, ocupado, texto) {
 // true cuando el panel se abre fuera de claude.ai (por ejemplo, en GitHub Pages)
 const copiaFija = () => !window.claude;
 
+// Vuelve a pedir al servidor un archivo .js del panel (sin usar la copia del navegador)
+function recargarScript(nombre) {
+  return new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = `${nombre}?t=${Date.now()}`;
+    s.onload = () => { s.remove(); ok(); };
+    s.onerror = () => { s.remove(); mal(Object.assign(new Error("red"), {code: "red"})); };
+    document.head.appendChild(s);
+  });
+}
+
+// Copia fuera de claude.ai (GitHub Pages): Actualizar relee los datos y ajustes publicados en el repositorio
+async function cargarCopiaFija() {
+  enCurso = true;
+  boton("b-actualizar", true, T.actualizando);
+  const aviso = $("aviso");
+  try {
+    await Promise.all([recargarScript("datos-respaldo.js"), recargarScript("ajustes.js").catch(() => {})]);
+    for (const [k, v] of Object.entries(window.PANEL_AJUSTES || {})) ponerAjuste(k, v);
+    const r = desdeRespaldo();
+    if (r && r.length) { filas = limitar(r); origen = "respaldo"; }
+    aviso.hidden = true;
+    ultimoEstado = `${T.datosAl} ${window.PANEL_RESPALDO.fecha} · ${T.revisadoA} ${hora()}`;
+  } catch (e) {
+    aviso.textContent = "No se pudieron releer los datos. Revisa tu conexión a internet e intenta de nuevo.";
+    aviso.hidden = false;
+  }
+  ponerEstado(ultimoEstado);
+  aplicarConfig();
+  dibujar();
+  enCurso = false;
+  boton("b-actualizar", false, T.actualizar);
+  if (primera) { primera = false; window.dispatchEvent(new Event("panel-listo")); }
+}
+
 async function cargar() {
   if (enCurso) return;
+  if (copiaFija()) return cargarCopiaFija();
   enCurso = true;
   boton("b-actualizar", true, T.actualizando);
   ponerEstado(T.leyendo);
@@ -598,8 +634,6 @@ function iniciar(d) {
   // Muestra al instante la copia guardada y luego lee el archivo base en vivo
   const r = C.usarRespaldo ? desdeRespaldo() : null;
   if (r) { filas = r; origen = "respaldo"; ultimoEstado = `${copiaFija() ? T.datosAl : T.respaldo} ${window.PANEL_RESPALDO.fecha}`; dibujar(); }
-  // Fuera de claude.ai no hay archivo en vivo que releer: el botón Actualizar no se muestra
-  if (copiaFija()) $("b-actualizar").hidden = true;
   cargar();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(iniciar) : iniciar(window.claude?.hot?.data ?? {});

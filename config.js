@@ -136,6 +136,7 @@ window.PANEL_CONFIG = {
     leidoA: "Datos leídos del archivo base a las",
     filas: "filas",
     mantiene: "Se mantienen los últimos datos leídos.",
-    datosAl: "Datos al"
+    datosAl: "Datos al",
+    revisadoA: "revisado a las"
   }
 };
