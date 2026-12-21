@@ -137,3 +137,7 @@ body.con-admin .pagina{margin-right:min(420px,100vw)}
 .adm-par input[type=color]{width:52px;min-width:52px;height:44px;border:1px solid var(--bordes);border-radius:10px;padding:3px;background:var(--tarjeta);cursor:pointer}
 .adm-estado.error{color:var(--baja)}
 .sel-pdf{display:flex;align-items:center;height:46px;padding:0 16px;border:1px solid var(--bordes);border-radius:14px;background:var(--tarjeta);font-size:16px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--texto);white-space:nowrap;overflow:hidden}
+.adm-cab span{display:flex;align-items:center;gap:4px}
+.adm-salir{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--bordes);background:var(--tarjeta);color:var(--suave);font-weight:600;cursor:pointer}
+.adm-ingreso{margin-top:10px}
+.adm-campo input[type=email],.adm-campo input[type=password]{font-size:16px;color:var(--texto);border:1px solid var(--bordes);border-radius:10px;padding:8px 10px;min-height:44px;width:100%;background:var(--tarjeta)}

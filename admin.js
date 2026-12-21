@@ -29,12 +29,74 @@ function esquema() {
 
 let original = null;
 
+// ---------- Ingreso con usuario y contraseña ----------
+// Se compara una huella cifrada (PBKDF2-SHA256); la contraseña no está escrita en el código.
+const CLAVE_SESION = "panel-special-tours-admin";
+let autorizado = false;
+try { autorizado = sessionStorage.getItem(CLAVE_SESION) === window.PANEL_CONFIG.acceso?.huella; } catch (e) {}
+let fallos = 0, bloqueoHasta = 0;
+
+const deB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+async function verificar(usuario, clave) {
+  const A = window.PANEL_CONFIG.acceso;
+  if (!A || !crypto?.subtle) throw new Error("sin-cripto");
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(usuario.trim().toLowerCase() + "\n" + clave), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: deB64(A.sal), iterations: A.iteraciones}, base, 256));
+  const ok = deB64(A.huella);
+  return bits.length === ok.length && bits.every((b, i) => b === ok[i]);
+}
+
+function pedirIngreso() {
+  const panel = $("admin");
+  panel.innerHTML = `
+    <div class="adm-cab"><h2>Ingresar al administrador</h2><a href="#" class="adm-cerrar" id="adm-cerrar" aria-label="Cerrar">×</a></div>
+    <p class="adm-nota">Para cambiar textos y colores, ingresa con el usuario y la contraseña del administrador.</p>
+    <form id="adm-ingreso" class="adm-ingreso" autocomplete="on">
+      <label class="adm-campo"><span>Usuario</span><input type="email" id="adm-usuario" autocomplete="username" required></label>
+      <label class="adm-campo"><span>Contraseña</span><input type="password" id="adm-clave" autocomplete="current-password" required></label>
+      <div class="adm-botones"><button type="submit" class="adm-primario" id="adm-entrar">Ingresar</button></div>
+      <p class="adm-estado" id="adm-estado" role="status"></p>
+    </form>`;
+  panel.hidden = false;
+  document.body.classList.add("con-admin");
+  $("adm-usuario").focus();
+}
+
+document.addEventListener("submit", async (e) => {
+  if (e.target.id !== "adm-ingreso") return;
+  e.preventDefault();
+  if (Date.now() < bloqueoHasta) { estado(`Demasiados intentos. Espera ${Math.ceil((bloqueoHasta - Date.now()) / 1000)} segundos.`, true); return; }
+  const b = $("adm-entrar"); b.disabled = true; b.textContent = "Revisando…"; estado("");
+  try {
+    if (await verificar($("adm-usuario").value, $("adm-clave").value)) {
+      autorizado = true; fallos = 0;
+      try { sessionStorage.setItem(CLAVE_SESION, window.PANEL_CONFIG.acceso.huella); } catch (err) {}
+      abrir();
+      return;
+    }
+    fallos++;
+    if (fallos >= 5) { bloqueoHasta = Date.now() + 30000; fallos = 0; }
+    $("adm-clave").value = "";
+    estado("Usuario o contraseña incorrectos.", true);
+  } catch (err) {
+    estado("Este navegador no puede revisar la contraseña. Prueba con otro navegador actualizado.", true);
+  } finally { if ($("adm-entrar")) { b.disabled = false; b.textContent = "Ingresar"; } }
+});
+
+function salir() {
+  autorizado = false;
+  try { sessionStorage.removeItem(CLAVE_SESION); } catch (e) {}
+  history.replaceState(null, "", location.pathname + location.search);
+  cerrar();
+}
+
 function abrir() {
+  if (!autorizado) { pedirIngreso(); return; }
   const P = window.PANEL;
   const panel = $("admin");
   if (!original) original = esquema().flatMap((g) => g.campos).map(([k]) => [k, P.leerAjuste(k)]);
   panel.innerHTML = `
-    <div class="adm-cab"><h2>Administrar panel</h2><a href="#" class="adm-cerrar" id="adm-cerrar" aria-label="Cerrar">×</a></div>
+    <div class="adm-cab"><h2>Administrar panel</h2><span><button type="button" class="adm-salir" id="adm-salir">Cerrar sesión</button><a href="#" class="adm-cerrar" id="adm-cerrar" aria-label="Cerrar">×</a></span></div>
     <ol class="adm-pasos">
       <li>Cambia los textos o colores. El panel muestra cada cambio al instante.</li>
       <li>Pulsa <b>Guardar para todos</b>. Desde ese momento, todos los que abran el panel lo ven así.</li>
@@ -72,7 +134,7 @@ function estado(t, error) { const e = $("adm-estado"); e.textContent = t; e.clas
 
 document.addEventListener("input", (e) => {
   const el = e.target;
-  if (!el.closest || !el.closest("#admin") || !el.dataset.k) return;
+  if (!autorizado || !el.closest || !el.closest("#admin") || !el.dataset.k) return;
   const P = window.PANEL, k = el.dataset.k;
   if (!P.ponerAjuste(k, el.value)) { if (k.startsWith("colores") || k.endsWith(".color")) estado("Ese color no es válido. Usa el formato #1240e0."); return; }
   document.querySelectorAll("#admin [data-k]").forEach((o) => { if (o !== el && o.dataset.k === k && (o.type !== "color" || /^#[0-9a-f]{6}$/i.test(el.value))) o.value = el.value; });
@@ -81,6 +143,7 @@ document.addEventListener("input", (e) => {
 });
 
 document.addEventListener("click", async (e) => {
+  if (e.target.id === "adm-salir") { salir(); return; }
   if (e.target.id === "adm-cerrar") { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); cerrar(); }
   if (e.target.id === "adm-deshacer") {
     original.forEach(([k, v]) => window.PANEL.ponerAjuste(k, v ?? ""));

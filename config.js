@@ -14,9 +14,9 @@ window.PANEL_CONFIG = {
 
   // Bloque de la derecha del encabezado. Deja correo en "" para no mostrarlo.
   contacto: {
-    nombre: "SPECIAL TOURS by DJL",
+    nombre: "SPECIAL TOURS",
     correo: "",
-    iniciales: "CO"
+    iniciales: "DJL"
   },
 
   // ---------- Archivo base (Excel en Google Drive) ----------
@@ -27,6 +27,15 @@ window.PANEL_CONFIG = {
     id: "1tVzYCNYuqChPR5BdjnEnCDU8icbppwH2",
     hoja: "BBDD",               // pestaña con los datos
     maxFilas: 3000              // máximo de filas con datos que lee el panel (sin contar la fila de títulos)
+  },
+
+  // ---------- Acceso al administrador ----------
+  // Usuario y contraseña cifrados (PBKDF2-SHA256): aquí no queda la contraseña escrita.
+  // Para cambiarlos, pídele a Claude que genere un acceso nuevo.
+  acceso: {
+    sal: "RmVdUJ0Ixu3VyXW5cDlfdw==",
+    iteraciones: 210000,
+    huella: "fVLJD0GU7fVZkOOloSP7H5b+EelNA2QQtuiUTMedWvM="
   },
 
   // Si no se puede leer el archivo en vivo, el panel muestra la copia de datos-respaldo.js.
