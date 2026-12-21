@@ -548,19 +548,11 @@ function tablaPart(zS, zM) {
   if (!zS.length) { t.innerHTML = `<tr><td class="vacio">${esc(T.sinDatos)}</td></tr>`; return; }
   const mapaM = new Map(zM.map((z) => [z.zona, z.v]));
   t.className = "stack";
-  // Cada celda: % de la agencia sobre el mercado, y debajo "venta agencia / venta mercado" de ese año
-  const celda = (a, ag, m) => {
-    const p = m ? ag / m * 100 : 0;
-    return `<td class="n" data-l="${esc(a)}"><span class="celda-p"><span class="pbar">${esc(pf.format(p))}%<span class="pista"><b style="width:${Math.min(100, p).toFixed(1)}%"></b></span></span><span class="det-p">${esc(plata(ag))} / ${esc(plata(m))}</span></span></td>`;
-  };
-  const totAg = {}, totM = {};
-  for (const a of AN) {
-    totAg[a] = zS.reduce((s, z) => s + (z.v[a] || 0), 0);
-    totM[a] = zM.reduce((s, z) => s + (z.v[a] || 0), 0);
-  }
-  t.innerHTML = `<thead><tr><th>${esc(T.zona)}<span class="det-p cab">${esc(T.agenciaMercado)}</span></th>${AN.map((a) => `<th class="n">${esc(a)}</th>`).join("")}</tr></thead><tbody>` +
-    zS.map((z) => `<tr><td class="z">${esc(nombreZona(z.zona))}</td>${AN.map((a) => celda(a, z.v[a] || 0, mapaM.get(z.zona)?.[a] || 0)).join("")}</tr>`).join("") +
-    `<tr class="total"><td class="z">${esc(T.totalPart)}</td>${AN.map((a) => celda(a, totAg[a], totM[a])).join("")}</tr></tbody>`;
+  t.innerHTML = `<thead><tr><th>${esc(T.zona)}</th>${AN.map((a) => `<th class="n">${esc(a)}</th>`).join("")}</tr></thead><tbody>` +
+    zS.map((z) => `<tr><td class="z">${esc(nombreZona(z.zona))}</td>${AN.map((a) => {
+      const m = mapaM.get(z.zona)?.[a] || 0, p = m ? z.v[a] / m * 100 : 0;
+      return `<td class="n" data-l="${esc(a)}"><span class="pbar">${esc(pf.format(p))}%<span class="pista"><b style="width:${Math.min(100, p).toFixed(1)}%"></b></span></span></td>`;
+    }).join("")}</tr>`).join("") + `</tbody>`;
 }
 
 // ---------- Dona ----------

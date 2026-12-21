@@ -203,9 +203,3 @@ html.abierto .puerta{display:none}
 .puerta-caja button{height:48px;margin-top:6px;border:0;border-radius:12px;background:var(--enc-desde,#E20031);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .puerta-caja button:disabled{opacity:.7;cursor:wait}
 .puerta-estado{margin:0;min-height:18px;color:#c0262d;font-size:14px}
-
-/* Tabla de participación: detalle agencia / mercado bajo cada porcentaje */
-.celda-p{display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px}
-.det-p{display:block;font-size:11.5px;font-weight:400;color:var(--suave);white-space:nowrap;letter-spacing:0}
-.det-p.cab{text-transform:none;margin-top:3px}
-@media(max-width:600px){ .det-p{font-size:12px} }
