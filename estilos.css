@@ -153,7 +153,7 @@ body.con-admin .pagina{margin-right:min(420px,100vw)}
   .ante{margin-bottom:8px}
   .encabezado .sub{font-size:14px}
   .lado{gap:12px}
-  .acciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+  .acciones{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;gap:6px}
   .acciones button{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;min-height:58px;font-size:12px;line-height:1.2;text-align:center}
   .acciones button[hidden]{display:none}
   .contenido{padding:14px 10px 50px}

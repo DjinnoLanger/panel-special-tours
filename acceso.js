@@ -8,9 +8,23 @@
   const cuentas = [C.vista, C.acceso].filter(Boolean);
   const abrir = () => document.documentElement.classList.add("abierto");
 
+  // Botón "Cerrar sesión": oculta el informe y vuelve a pedir usuario y contraseña
+  function cerrarSesion() {
+    try {
+      sessionStorage.removeItem(CLAVE);
+      sessionStorage.removeItem("panel-special-tours-admin");
+    } catch (e) {}
+    window.dispatchEvent(new Event("panel-salir"));        // el administrador también se cierra
+    document.documentElement.classList.remove("abierto");
+    window.scrollTo(0, 0);
+    const u = $("puerta-usuario"), c = $("puerta-clave");
+    if (u) { u.value = ""; c.value = ""; $("puerta-estado").textContent = ""; setTimeout(() => u.focus(), 50); }
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#b-salir")) cerrarSesion(); });
+
   let guardada = null;
   try { guardada = sessionStorage.getItem(CLAVE); } catch (e) {}
-  if (!cuentas.length || cuentas.some((a) => a.huella === guardada)) { abrir(); return; }
+  if (!cuentas.length || cuentas.some((a) => a.huella === guardada)) abrir();
 
   const deB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   async function revisar(usuario, clave) {

@@ -139,6 +139,7 @@ window.PANEL_CONFIG = {
     pdf: "Descargar PDF",
     preparandoPdf: "Preparando PDF…",
     administrar: "Administrar",
+    cerrarSesion: "Cerrar sesión",
     leyendo: "Leyendo el archivo base en Google Drive…",
     leidoA: "Datos leídos del archivo base a las",
     filas: "filas",

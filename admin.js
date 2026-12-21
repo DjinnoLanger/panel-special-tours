@@ -83,6 +83,12 @@ document.addEventListener("submit", async (e) => {
   } finally { if ($("adm-entrar")) { b.disabled = false; b.textContent = "Ingresar"; } }
 });
 
+window.addEventListener("panel-salir", () => {
+  autorizado = false;
+  if (location.hash === "#admin") history.replaceState(null, "", location.pathname + location.search);
+  cerrar();
+});
+
 function salir() {
   autorizado = false;
   try { sessionStorage.removeItem(CLAVE_SESION); } catch (e) {}
