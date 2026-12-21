@@ -135,6 +135,7 @@ window.PANEL_CONFIG = {
     leyendo: "Leyendo el archivo base en Google Drive…",
     leidoA: "Datos leídos del archivo base a las",
     filas: "filas",
-    mantiene: "Se mantienen los últimos datos leídos."
+    mantiene: "Se mantienen los últimos datos leídos.",
+    datosAl: "Datos al"
   }
 };

@@ -197,6 +197,9 @@ function boton(id, ocupado, texto) {
   b.querySelector("span").textContent = texto;
 }
 
+// true cuando el panel se abre fuera de claude.ai (por ejemplo, en GitHub Pages)
+const copiaFija = () => !window.claude;
+
 async function cargar() {
   if (enCurso) return;
   enCurso = true;
@@ -223,8 +226,14 @@ async function cargar() {
       if (r) extra = ` ${T.respaldo} ${window.PANEL_RESPALDO.fecha}.`;
       ultimoEstado = r ? `${T.respaldo} ${window.PANEL_RESPALDO.fecha}` : "";
     }
-    aviso.textContent = mensajeError(e) + extra;
-    aviso.hidden = false;
+    if (copiaFija() && e && e.code === "sin-mcp") {
+      // Copia publicada fuera de claude.ai (GitHub Pages): sin aviso, solo la fecha de los datos
+      aviso.hidden = true;
+      if (origen === "respaldo") ultimoEstado = `${T.datosAl} ${window.PANEL_RESPALDO.fecha}`;
+    } else {
+      aviso.textContent = mensajeError(e) + extra;
+      aviso.hidden = false;
+    }
   }
   ponerEstado(ultimoEstado);
   if (await ajustes) aplicarConfig();
@@ -588,7 +597,9 @@ function iniciar(d) {
   conectar();
   // Muestra al instante la copia guardada y luego lee el archivo base en vivo
   const r = C.usarRespaldo ? desdeRespaldo() : null;
-  if (r) { filas = r; origen = "respaldo"; ultimoEstado = `${T.respaldo} ${window.PANEL_RESPALDO.fecha}`; dibujar(); }
+  if (r) { filas = r; origen = "respaldo"; ultimoEstado = `${copiaFija() ? T.datosAl : T.respaldo} ${window.PANEL_RESPALDO.fecha}`; dibujar(); }
+  // Fuera de claude.ai no hay archivo en vivo que releer: el botón Actualizar no se muestra
+  if (copiaFija()) $("b-actualizar").hidden = true;
   cargar();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(iniciar) : iniciar(window.claude?.hot?.data ?? {});
