@@ -35,6 +35,13 @@ window.PANEL_CONFIG = {
   // ---------- Acceso al administrador ----------
   // Usuario y contraseña cifrados (PBKDF2-SHA256): aquí no queda la contraseña escrita.
   // Para cambiarlos, pídele a Claude que genere un acceso nuevo.
+  // Ingreso para ver el panel (usuario de consulta). El usuario administrador también puede entrar.
+  vista: {
+    sal: "ZMAkQ4I32IRKL8Fo+xZzmg==",
+    iteraciones: 210000,
+    huella: "F2KQ2r30ORoxkWDqA7mZNGXWXK9A71YSA/NL8gsuO2A="
+  },
+
   acceso: {
     sal: "RmVdUJ0Ixu3VyXW5cDlfdw==",
     iteraciones: 210000,

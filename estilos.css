@@ -146,3 +146,60 @@ body.con-admin .pagina{margin-right:min(420px,100vw)}
 .adm-github{background:var(--interno);border:1px solid var(--bordes);border-radius:12px;padding:12px 14px;margin:8px 0}
 .adm-github p{margin:0 0 4px}
 .adm-github a{color:var(--a1);font-weight:600}
+
+/* ---------- Celulares ---------- */
+@media(max-width:600px){
+  .encabezado{padding:22px 14px 18px;gap:12px}
+  .ante{margin-bottom:8px}
+  .encabezado .sub{font-size:14px}
+  .lado{gap:12px}
+  .acciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+  .acciones button{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;min-height:58px;font-size:12px;line-height:1.2;text-align:center}
+  .acciones button[hidden]{display:none}
+  .contenido{padding:14px 10px 50px}
+  .tarjeta{padding:16px 14px;border-radius:14px;margin-bottom:14px}
+  .filtros{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px;padding:16px 14px}
+  .filtros label{font-size:11px;letter-spacing:.1em;gap:6px}
+  .filtros select{height:44px;font-size:16px;padding:0 30px 0 12px;background-position:right 10px center;border-radius:12px}
+  .salto{display:none}
+  .f-madre,.f-agencia,.f-tipo{grid-column:1/-1}
+  .f-pais,.f-anio,.f-comp,.f-madre,.f-agencia{width:auto}
+  .segmento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .segmento button{padding:8px 4px;min-height:44px}
+  .kpi{padding:18px 16px 12px}
+  .kpi .valor{margin-top:8px;font-size:28px}
+  .tarjeta h2{font-size:17px}
+  .nota-t{font-size:14px}
+  .cabecera{margin-top:4px}
+  .grafico.alto{height:320px}
+  .grafico.dona{height:260px}
+  .x-zona,.eje text{font-size:11px}
+  .interno{padding:14px 12px 4px;margin-top:16px}
+  .scroll{overflow-x:visible}
+  /* Tablas como tarjetas: cada zona en un bloque con sus años debajo */
+  table.stack thead{display:none}
+  table.stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:10px 0;border-bottom:1px solid var(--bordes)}
+  table.stack tr.total{border-top:2px solid var(--bordes);border-bottom:0}
+  table.stack td{display:contents;border:0;padding:0}
+  table.stack td.z{display:block;grid-column:1/-1;font-weight:700;margin-bottom:4px}
+  table.stack td.n::before{white-space:normal;overflow-wrap:anywhere;content:attr(data-l);color:var(--suave);font-weight:400;text-align:left;padding:3px 0}
+  table.stack td.n{text-align:right;white-space:nowrap}
+  table.stack td.n > *{justify-self:end}
+  .ley-dona{padding:0}
+  .admin{width:100vw;padding:16px 14px 40px}
+}
+
+/* ---------- Ingreso para ver el panel ---------- */
+html:not(.abierto) body > :not(.puerta){display:none!important}
+html.abierto .puerta{display:none}
+.puerta{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,var(--enc-desde,#E20031),var(--enc-hasta,#BC0433))}
+.puerta-caja{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:28px 24px;box-shadow:0 20px 50px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:14px}
+.puerta-ante{margin:0;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--enc-desde,#E20031)}
+.puerta-caja h1{margin:0;font-size:26px;letter-spacing:-.02em;color:#111}
+.puerta-nota{margin:0 0 4px;color:#555;font-size:14px;line-height:1.45}
+.puerta-caja label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#333}
+.puerta-caja input{height:46px;border:1px solid #d4d7dd;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;font-weight:400}
+.puerta-caja input:focus{outline:2px solid var(--enc-desde,#E20031);outline-offset:1px;border-color:transparent}
+.puerta-caja button{height:48px;margin-top:6px;border:0;border-radius:12px;background:var(--enc-desde,#E20031);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.puerta-caja button:disabled{opacity:.7;cursor:wait}
+.puerta-estado{margin:0;min-height:18px;color:#c0262d;font-size:14px}

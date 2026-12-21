@@ -490,14 +490,18 @@ function dibujarBarras(el) {
   const max = Math.max(...grupos.flatMap((g) => g.valores.map((v) => v.valor)));
   const {top, paso} = escalaY(max);
   const conSub = grupos.some((g) => g.sub);
-  const izq = 52, der = 8, arr = 12, abj = conSub ? 50 : 34;
+  const angosto = W < 520;
+  // En celulares las etiquetas largas se parten en dos líneas para no chocar entre sí
+  const lineas = (t) => angosto && String(t).includes(" ") ? String(t).split(/\s+/).reduce((acc, p) => { if (acc.length && (acc[acc.length - 1] + " " + p).length <= 9) acc[acc.length - 1] += " " + p; else acc.push(p); return acc; }, []).slice(0, 2) : [String(t)];
+  const maxLin = Math.max(1, ...grupos.map((g) => lineas(g.etiqueta).length));
+  const izq = angosto ? 40 : 52, der = angosto ? 4 : 8, arr = 12, abj = (conSub ? 50 : 34) + (maxLin - 1) * 14;
   const ancho = W - izq - der, alto = H - arr - abj;
   const y = (v) => arr + alto - v / top * alto;
   const n = grupos[0].valores.length, celda = ancho / grupos.length;
   const bw = Math.max(8, Math.min(n === 2 ? 48 : 25, celda / (n * 2.2)));
   const hueco = Math.min(bw * 2.9, (celda - bw) / Math.max(1, n - 1) * 0.8);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de barras"><g class="eje">`;
-  for (let v = 0; v <= top + 1e-9; v += paso) s += `<line x1="${izq}" x2="${W - der}" y1="${y(v)}" y2="${y(v)}"/><text x="${izq - 10}" y="${y(v) + 4}" text-anchor="end">${esc(corto(v))}</text>`;
+  for (let v = 0; v <= top + 1e-9; v += paso) s += `<line x1="${izq}" x2="${W - der}" y1="${y(v)}" y2="${y(v)}"/><text x="${izq - (angosto ? 6 : 10)}" y="${y(v) + 4}" text-anchor="end">${esc(corto(v))}</text>`;
   s += `</g>`;
   grupos.forEach((g, i) => {
     const cx = izq + celda * (i + 0.5), x0 = cx - ((n - 1) * hueco) / 2 - bw / 2;
@@ -505,13 +509,16 @@ function dibujarBarras(el) {
       const yy = y(Math.max(0, v.valor)), h = Math.max(v.valor > 0 ? 2 : 0, arr + alto - yy);
       s += `<rect class="barra" data-g="${i}" data-j="${j}" x="${x0 + j * hueco}" y="${arr + alto - h}" width="${bw}" height="${h}" rx="4" style="fill:${v.color}"/>`;
     });
-    s += `<text class="x-zona" x="${cx}" y="${arr + alto + 24}" text-anchor="middle">${esc(g.etiqueta)}</text>`;
-    if (g.sub) s += `<text class="x-var ${g.sub.cls}" x="${cx}" y="${arr + alto + 42}" text-anchor="middle">${g.sub.n > 0 ? "▲" : g.sub.n < 0 ? "▼" : ""} ${esc(g.sub.txt)}</text>`;
+    const ls = lineas(g.etiqueta);
+    s += `<text class="x-zona" x="${cx}" y="${arr + alto + 24}" text-anchor="middle">${ls.map((l, k) => `<tspan x="${cx}" dy="${k ? 14 : 0}">${esc(l)}</tspan>`).join("")}</text>`;
+    if (g.sub) s += `<text class="x-var ${g.sub.cls}" x="${cx}" y="${arr + alto + 42 + (ls.length - 1) * 14}" text-anchor="middle">${celda < 75 ? "" : g.sub.n > 0 ? "▲ " : g.sub.n < 0 ? "▼ " : ""}${esc(celda < 75 ? String(g.sub.txt).replace(/([\d.]+),(\d+)%/, (m, a, b) => `${Math.round(Number(a.replace(/\./g, "") + "." + b)).toLocaleString("es-CL")}%`) : g.sub.txt)}</text>`;
   });
   el.innerHTML = s + `</svg>`;
   el.querySelectorAll("rect.barra").forEach((r) => {
     const g = grupos[+r.dataset.g], v = g.valores[+r.dataset.j];
-    r.addEventListener("mousemove", (e) => tip(e, `<b>${esc(plata(v.valor))}</b>${esc(g.etiqueta)} · ${esc(v.nombre)}`));
+    const ver = (e) => tip(e, `<b>${esc(plata(v.valor))}</b>${esc(g.etiqueta)} · ${esc(v.nombre)}`);
+    r.addEventListener("mousemove", ver);
+    r.addEventListener("click", ver);
     r.addEventListener("mouseleave", () => { $("tip").hidden = true; });
   });
 }
@@ -529,19 +536,22 @@ function tablaZona(zS, totS, A, P) {
   if (!zS.length) { t.innerHTML = `<tr><td class="vacio">${esc(T.sinDatos)}</td></tr>`; return; }
   const col = P ? `${A} vs ${P}` : "";
   const celdaVar = (v) => `<td class="n ${v ? v.cls : ""}">${v ? esc(v.txt) : "—"}</td>`;
+  t.className = "stack";
+  const celdaV = (v) => `<td class="n ${v ? v.cls : ""}" data-l="${esc(col)}">${v ? esc(v.txt) : "—"}</td>`;
   t.innerHTML = `<thead><tr><th>${esc(T.zona)}</th>${AN.map((a) => `<th class="n">${esc(a)}</th>`).join("")}${P ? `<th class="n">${esc(col)}</th>` : ""}</tr></thead><tbody>` +
-    zS.map((z) => `<tr><td>${esc(nombreZona(z.zona))}</td>${AN.map((a) => `<td class="n">${esc(plata(z.v[a]))}</td>`).join("")}${P ? celdaVar(variacion(z.v[A], z.v[P])) : ""}</tr>`).join("") +
-    `<tr class="total"><td>${esc(T.totalAgencia)}</td>${AN.map((a) => `<td class="n">${esc(plata(totS[a]))}</td>`).join("")}${P ? celdaVar(variacion(totS[A], totS[P])) : ""}</tr></tbody>`;
+    zS.map((z) => `<tr><td class="z">${esc(nombreZona(z.zona))}</td>${AN.map((a) => `<td class="n" data-l="${esc(a)}">${esc(plata(z.v[a]))}</td>`).join("")}${P ? celdaV(variacion(z.v[A], z.v[P])) : ""}</tr>`).join("") +
+    `<tr class="total"><td class="z">${esc(T.totalAgencia)}</td>${AN.map((a) => `<td class="n" data-l="${esc(a)}">${esc(plata(totS[a]))}</td>`).join("")}${P ? celdaV(variacion(totS[A], totS[P])) : ""}</tr></tbody>`;
 }
 
 function tablaPart(zS, zM) {
   const t = $("t-part");
   if (!zS.length) { t.innerHTML = `<tr><td class="vacio">${esc(T.sinDatos)}</td></tr>`; return; }
   const mapaM = new Map(zM.map((z) => [z.zona, z.v]));
+  t.className = "stack";
   t.innerHTML = `<thead><tr><th>${esc(T.zona)}</th>${AN.map((a) => `<th class="n">${esc(a)}</th>`).join("")}</tr></thead><tbody>` +
-    zS.map((z) => `<tr><td>${esc(nombreZona(z.zona))}</td>${AN.map((a) => {
+    zS.map((z) => `<tr><td class="z">${esc(nombreZona(z.zona))}</td>${AN.map((a) => {
       const m = mapaM.get(z.zona)?.[a] || 0, p = m ? z.v[a] / m * 100 : 0;
-      return `<td class="n"><span class="pbar">${esc(pf.format(p))}%<span class="pista"><b style="width:${Math.min(100, p).toFixed(1)}%"></b></span></span></td>`;
+      return `<td class="n" data-l="${esc(a)}"><span class="pbar">${esc(pf.format(p))}%<span class="pista"><b style="width:${Math.min(100, p).toFixed(1)}%"></b></span></span></td>`;
     }).join("")}</tr>`).join("") + `</tbody>`;
 }
 
@@ -579,7 +589,9 @@ function dibujarDona(el) {
   el.innerHTML = s + `</svg>`;
   el.querySelectorAll("path").forEach((p) => {
     const z = zM[+p.dataset.i];
-    p.addEventListener("mousemove", (e) => tip(e, `<b>${esc(plata(z.v[A]))}</b>${esc(nombreZona(z.zona))} · ${esc(A)}`));
+    const ver = (e) => tip(e, `<b>${esc(plata(z.v[A]))}</b>${esc(nombreZona(z.zona))} · ${esc(A)}`);
+    p.addEventListener("mousemove", ver);
+    p.addEventListener("click", ver);
     p.addEventListener("mouseleave", () => { $("tip").hidden = true; });
   });
   $("ley-dona").innerHTML = zM.map((z, i) => `<li><i style="background:${colorZona(z.zona, i)}"></i><span>${esc(nombreZona(z.zona))}</span><span class="pct">${esc(pf.format(z.v[A] / total * 100))}%</span></li>`).join("");
