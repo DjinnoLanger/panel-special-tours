@@ -29,6 +29,9 @@ window.PANEL_CONFIG = {
     maxFilas: 3000              // máximo de filas con datos que lee el panel (sin contar la fila de títulos)
   },
 
+  // Repositorio de la copia en GitHub Pages (donde "Guardar para todos" deja los ajustes)
+  github: {repo: "DjinnoLanger/panel-special-tours", rama: "main"},
+
   // ---------- Acceso al administrador ----------
   // Usuario y contraseña cifrados (PBKDF2-SHA256): aquí no queda la contraseña escrita.
   // Para cambiarlos, pídele a Claude que genere un acceso nuevo.

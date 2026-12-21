@@ -141,3 +141,6 @@ body.con-admin .pagina{margin-right:min(420px,100vw)}
 .adm-salir{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--bordes);background:var(--tarjeta);color:var(--suave);font-weight:600;cursor:pointer}
 .adm-ingreso{margin-top:10px}
 .adm-campo input[type=email],.adm-campo input[type=password]{font-size:16px;color:var(--texto);border:1px solid var(--bordes);border-radius:10px;padding:8px 10px;min-height:44px;width:100%;background:var(--tarjeta)}
+.adm-github{background:var(--interno);border:1px solid var(--bordes);border-radius:12px;padding:12px 14px;margin:8px 0}
+.adm-github p{margin:0 0 4px}
+.adm-github a{color:var(--a1);font-weight:600}

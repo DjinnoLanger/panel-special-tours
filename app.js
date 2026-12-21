@@ -581,6 +581,8 @@ window.PANEL = {C, leerAjuste, leerFabrica: (k) => leerAjuste(k, FABRICA), poner
 
 function iniciar(d) {
   recuperar(d);
+  // Ajustes guardados en ajustes.js (copia de GitHub); en claude.ai los de la base de datos van encima
+  for (const [k, v] of Object.entries(window.PANEL_AJUSTES || {})) ponerAjuste(k, v);
   aplicarConfig();
   conectar();
   // Muestra al instante la copia guardada y luego lee el archivo base en vivo

@@ -156,8 +156,10 @@ document.addEventListener("click", async (e) => {
   if (e.target.id === "adm-guardar") {
     const b = e.target, P = window.PANEL;
     b.disabled = true; b.textContent = "Guardando…"; estado("");
+    const valores = Object.fromEntries(claves().map((k) => [k, String(P.leerAjuste(k) ?? "")]));
+    if (!window.claude) { b.disabled = false; b.textContent = "Guardar para todos"; guardarEnGithub(valores); return; }
     try {
-      await P.guardarAjustes(Object.fromEntries(claves().map((k) => [k, String(P.leerAjuste(k) ?? "")])));
+      await P.guardarAjustes(valores);
       original = null; original = claves().map((k) => [k, P.leerAjuste(k)]);
       estado("Guardado. Todos los que abran el panel verán estos cambios.");
     } catch (err) {
@@ -165,6 +167,48 @@ document.addEventListener("click", async (e) => {
         ? (window.claude ? "No se puede guardar en esta vista. Abre el panel en claude.ai con tu cuenta." : "Esta copia del panel no puede guardar para todos. Los cambios se guardan desde el panel en claude.ai.")
         : "No se pudo guardar. Solo el dueño o los editores del panel pueden guardar cambios.", true);
     } finally { b.disabled = false; b.textContent = "Guardar para todos"; }
+  }
+});
+
+// ---------- Guardar en la copia de GitHub ----------
+// Sin servidor, los ajustes quedan en el archivo ajustes.js del repositorio.
+// Solo quien puede editar el repositorio en GitHub puede guardarlos.
+function guardarEnGithub(valores) {
+  const G = window.PANEL_CONFIG.github || {};
+  const fab = window.PANEL.leerFabrica;
+  const cambios = Object.fromEntries(Object.entries(valores).filter(([k, v]) => String(fab(k) ?? "") !== v));
+  const texto = `// Ajustes guardados desde el botón "Administrar" (textos y colores).
+// En la copia de GitHub, "Guardar para todos" te da el texto para pegar aquí.
+// Lo que está aquí reemplaza los valores de config.js para todos los que abren el panel.
+window.PANEL_AJUSTES = ${JSON.stringify(cambios, null, 2)};
+`;
+  const caja = $("adm-github") || Object.assign(document.createElement("div"), {id: "adm-github", className: "adm-github"});
+  caja.innerHTML = `
+    <p><b>Para que todos vean estos cambios:</b></p>
+    <ol class="adm-pasos">
+      <li>Pulsa <b>Copiar ajustes</b>.</li>
+      <li>Abre <a id="adm-gh-link" target="_blank" rel="noopener">ajustes.js en GitHub</a> (con tu cuenta de GitHub).</li>
+      <li>Borra todo el texto, pega (Ctrl+V) y pulsa <b>Commit changes</b>.</li>
+      <li>En 1–2 minutos, todos los que abran el panel lo ven así.</li>
+    </ol>
+    <div class="adm-botones"><button type="button" id="adm-gh-copiar" class="adm-primario">Copiar ajustes</button></div>
+    <textarea id="adm-gh-texto" class="adm-texto" readonly hidden aria-label="Ajustes para pegar en ajustes.js"></textarea>`;
+  $("adm-estado").after(caja);
+  $("adm-gh-link").href = `https://github.com/${G.repo}/edit/${G.rama || "main"}/ajustes.js`;
+  $("adm-gh-texto").value = texto;
+  estado("");
+  caja.scrollIntoView({block: "nearest"});
+}
+
+document.addEventListener("click", async (e) => {
+  if (e.target.id !== "adm-gh-copiar") return;
+  const ta = $("adm-gh-texto");
+  try {
+    await navigator.clipboard.writeText(ta.value);
+    estado("Copiado. Ahora pégalo en ajustes.js en GitHub y pulsa Commit changes.");
+  } catch (err) {
+    ta.hidden = false; ta.focus(); ta.select();
+    estado("Copia el texto de abajo (Ctrl+C) y pégalo en ajustes.js en GitHub.");
   }
 });
 
