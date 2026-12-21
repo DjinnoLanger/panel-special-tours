@@ -104,6 +104,7 @@ window.PANEL_CONFIG = {
     todas: "Todas",
     individuales: "Individuales",
     grupos: "Grupos",
+    informe: "Informe de ventas",           // línea bajo el título; le sigue la agencia elegida
     ventaActual: "Venta año actual",
     ventaActualNota: "Mercado filtrado, solo ese año",
     ventaAgencia: "Venta de la agencia",

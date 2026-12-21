@@ -396,6 +396,7 @@ function dibujar() {
   pon("rotuloAgencia", est.agencia || est.madre ? T.ventaAgencia : T.ventaSeleccion);
   pon("agencia", plata(totS[A]));
   pon("nombreAgencia", nombreSel);
+  pon("informeNombre", `"${est.agencia || est.madre || T.todasAgencias}"`);
   pon("share", totM[A] ? pf.format(totS[A] / totM[A] * 100) + "%" : "—");
   pon("zonaLider", lider && lider.v[A] ? nombreZona(lider.zona) : "—");
   pon("listaAnios", listaA);

@@ -17,6 +17,7 @@ button,select{font:inherit;color:inherit}
   background:radial-gradient(circle at 92% 10%,rgba(56,120,200,.45),transparent 40%),linear-gradient(100deg,var(--enc-desde),var(--enc-hasta) 55%,var(--enc-hasta))}
 .ante{margin:0 0 14px;font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--enc-acento)}
 .encabezado h1{margin:0;font-size:clamp(24px,3.2vw,32px);line-height:1.1;font-weight:700;letter-spacing:-.03em;text-transform:uppercase}
+.encabezado .informe{margin:10px 0 0;font-size:clamp(17px,2vw,20px);font-weight:600;color:#fff;letter-spacing:-.01em}
 .encabezado .sub{margin:8px 0 0;font-size:16px;color:rgba(255,255,255,.62)}
 .contacto{display:flex;align-items:center;gap:14px;text-align:right}
 .contacto-txt{display:flex;flex-direction:column;line-height:1.3}
