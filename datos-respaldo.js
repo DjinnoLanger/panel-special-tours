@@ -1,7 +1,7 @@
-// Copia de respaldo de la hoja BBDD, tomada el 21-12-2026.
-// El panel la usa solo si no logra leer el archivo base en vivo.
+// Copia de la hoja BBDD del archivo base, tomada el 21-12-2026 19:08.
+// En GitHub la actualiza sola la tarea .github/workflows/actualizar-datos.yml.
 window.PANEL_RESPALDO = {
-  fecha: "21-12-2026",
+  fecha: "21-12-2026 19:08",
   columnas: ["pais","madre","agencia","prog","res","zona","2025","2026","2027"],
   filas: [
     ["CHILE", "ADSMUNDO", "ADSMUNDO", "Especial", "Individuales", "Europa", 2897.88, 0.0, 0.0],
@@ -114,7 +114,7 @@ window.PANEL_RESPALDO = {
     ["PERÚ", "COSTAMAR TRAVEL-PER", "COSTAMAR TRAVEL-PER", "Programacion", "Individuales", "Europa", 55677.58, 0.0, 0.0],
     ["PERÚ", "COSTAMAR TRAVEL-PER", "COSTAMAR TRAVEL-PER", "Programacion", "Individuales", "Medio Oriente", 13771.5, 6360.0, 0.0],
     ["PERÚ", "COSTAMAR TRAVEL-PER", "COSTAMAR TRAVEL-PER", "Programacion", "Individuales", "Oriente", 0.0, 4530.0, 0.0],
-    ["PERÚ", "COSTAMAR TRAVEL-PER", "CTM-LIM", "Especial", "Individuales", "Varios", 520.0, 0.0, 0.0],
+    ["PERÚ", "COSTAMAR TRAVEL-PER", "CTM-LIM", "Especial", "Individuales", "Oriente", 520.0, 0.0, 0.0],
     ["PERÚ", "COSTAMAR TRAVEL-PER", "CTM-LIM", "Programacion", "Individuales", "Europa", 60732.93, 44965.57, 25072.12],
     ["PERÚ", "COSTAMAR TRAVEL-PER", "CTM-LIM", "Programacion", "Individuales", "Exoticos", 0.0, 3087.36, 0.0],
     ["PERÚ", "COSTAMAR TRAVEL-PER", "CTM-LIM", "Programacion", "Individuales", "Medio Oriente", 17041.01, 21751.25, 2768.06],
@@ -125,7 +125,7 @@ window.PANEL_RESPALDO = {
     ["PERÚ", "CARRUSEL REPS", "CARRUSEL REPS", "Programacion", "Individuales", "Oriente", 23321.22, 44704.61, 28119.53],
     ["PERÚ", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "Especial", "Individuales", "Europa", 4620.42, 0.0, 0.0],
     ["PERÚ", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "Especial", "Individuales", "Medio Oriente", 0.0, 2638.48, 0.0],
-    ["PERÚ", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "Especial", "Individuales", "Varios", 18303.84, 9287.06, 0.0],
+    ["PERÚ", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "Especial", "Individuales", "Oriente", 18303.84, 9287.06, 0.0],
     ["PERÚ", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "Especial", "Individuales", "España", 4341.48, 0.0, 0.0],
     ["PERÚ", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "Especial", "Individuales", "Europa", 21306.91, 25816.86, 0.0],
     ["PERÚ", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "24x7 TRAVEL SERVICE AGENCIA DE VIAJES MAYORISTA", "Especial", "Individuales", "Medio Oriente", 23197.7, 5400.89, 2310.0],
@@ -145,7 +145,7 @@ window.PANEL_RESPALDO = {
     ["PERÚ", "EXPERTIA TRAVEL SA", "AGIL PERU", "Programacion", "Individuales", "Exoticos", 6070.8, 0.0, 0.0],
     ["PERÚ", "EXPERTIA TRAVEL SA", "AGIL PERU", "Programacion", "Individuales", "Medio Oriente", 20095.15, 15060.61, 2838.1],
     ["PERÚ", "EXPERTIA TRAVEL SA", "AGIL PERU", "Programacion", "Individuales", "Oriente", 0.0, 21069.02, 0.0],
-    ["PERÚ", "VIAJES EL CORTE INGLES-CENTRAL AMERICA", "VIAJES EL CORTE INGLES-LIM", "Especial", "Individuales", "Varios", 147.56, 0.0, 0.0],
+    ["PERÚ", "VIAJES EL CORTE INGLES-CENTRAL AMERICA", "VIAJES EL CORTE INGLES-LIM", "Especial", "Individuales", "Oriente", 147.56, 0.0, 0.0],
     ["PERÚ", "VIAJES EL CORTE INGLES-CENTRAL AMERICA", "VIAJES EL CORTE INGLES-LIM", "Programacion", "Individuales", "Europa", 30246.25, 8156.25, 0.0],
     ["PERÚ", "VIAJES EL CORTE INGLES-CENTRAL AMERICA", "VIAJES EL CORTE INGLES-LIM", "Programacion", "Individuales", "Exoticos", 0.0, 4872.53, 0.0],
     ["PERÚ", "VIAJES EL CORTE INGLES-CENTRAL AMERICA", "VIAJES EL CORTE INGLES-LIM", "Programacion", "Individuales", "Medio Oriente", 19295.1, 19412.8, 6420.0],
