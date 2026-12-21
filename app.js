@@ -1,6 +1,7 @@
 // Lógica del panel. Para cambiar textos o colores usa config.js, no este archivo.
 {
 const C = window.PANEL_CONFIG;
+const FABRICA = JSON.parse(JSON.stringify(C));   // valores de config.js, antes de cualquier ajuste guardado
 const T = C.textos;
 const AN = C.anios;
 const $ = (id) => document.getElementById(id);
@@ -35,13 +36,14 @@ function aplicarConfig() {
   $("contacto").hidden = !k.nombre && !k.iniciales;
 }
 
-// ---------- Ajustes desde la pestaña CONFIG de la planilla ----------
-// Cada ajuste tiene una clave. Las mismas claves se usan en la pestaña CONFIG y en el administrador.
-function leerAjuste(clave) {
+// ---------- Ajustes guardados desde el administrador ----------
+// Cada ajuste tiene una clave (por ejemplo "colores.fondo"). El administrador los guarda
+// para todos en la base de datos del panel; aquí se leen y se aplican.
+function leerAjuste(clave, base = C) {
   const p = clave.split(".");
-  if (p[0] === "zonas") { const z = C.zonas.find((x) => x.dato === p[1]); return z ? z[p[2]] : undefined; }
-  if (p[0] === "colores" && p[1] === "anios") return C.colores.anios[+p[2]];
-  return p.reduce((o, k) => (o == null ? undefined : o[k]), C);
+  if (p[0] === "zonas") { const z = base.zonas.find((x) => x.dato === p[1]); return z ? z[p[2]] : undefined; }
+  if (p[0] === "colores" && p[1] === "anios") return base.colores.anios[+p[2]];
+  return p.reduce((o, k) => (o == null ? undefined : o[k]), base);
 }
 function ponerAjuste(clave, valor) {
   const p = clave.split(".");
@@ -61,47 +63,101 @@ function ponerAjuste(clave, valor) {
   if (!(p[p.length - 1] in o) || typeof o[p[p.length - 1]] === "object") return false;
   o[p[p.length - 1]] = valor; return true;
 }
-function leerConfigHoja() {
-  return leerGviz(`sheet=${encodeURIComponent(C.planilla.pestanaAjustes || "CONFIG")}&headers=1`).then((t) => {
-    let n = 0;
-    for (const r of t.rows) { const c = r.c || []; const k = c[0]?.v, v = c[1]?.f ?? c[1]?.v; if (k && v != null && v !== "" && ponerAjuste(String(k).trim(), v)) n++; }
-    return n;
-  }).catch(() => 0);
+
+// Capacidades de Claude (conector de Drive, base de datos, descargas). null si esta vista no las tiene.
+const usar = (n, ms = 15000) => Promise.race([
+  Promise.resolve().then(() => window.claude?.use?.(n)).catch(() => null),
+  new Promise((r) => setTimeout(() => r(null), ms))
+]).then((x) => x || null);
+
+const DOC_AJUSTES = "ajustes/panel";
+async function leerAjustesGuardados() {
+  const db = await usar("db", 10000);
+  if (!db) return 0;
+  const snap = await db.doc(DOC_AJUSTES).get();
+  if (!snap.exists) return 0;
+  const v = (snap.data() || {}).valores || {};
+  let n = 0;
+  for (const [k, x] of Object.entries(v)) if (ponerAjuste(k, x)) n++;
+  return n;
+}
+async function guardarAjustes(valores) {
+  const db = await usar("db", 10000);
+  if (!db) throw Object.assign(new Error("sin-db"), {code: "sin-db"});
+  await db.doc(DOC_AJUSTES).set({valores, guardado: new Date().toISOString()});
 }
 
-// ---------- Lectura de datos ----------
-function leerGviz(consulta) {
-  return new Promise((ok, mal) => {
-    const cb = "__panel" + Date.now() + Math.floor(Math.random() * 1e6);
+// ---------- Librerías (se cargan solo cuando hacen falta) ----------
+const LIB = {
+  xlsx: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+  canvas: "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+  pdf: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+};
+const cargadas = {};
+function lib(n) {
+  return cargadas[n] ||= new Promise((ok, mal) => {
     const s = document.createElement("script");
-    const fin = () => { delete window[cb]; s.remove(); clearTimeout(t); };
-    const t = setTimeout(() => { fin(); mal(new Error("tiempo")); }, 15000);
-    window[cb] = (r) => {
-      fin();
-      if (!r || r.status === "error" || !r.table) return mal(new Error("respuesta"));
-      ok(r.table);
-    };
-    s.onerror = () => { fin(); mal(new Error("red")); };
-    s.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(C.planilla.id)}/gviz/tq?tqx=responseHandler:${cb}&${consulta}&_=${Date.now()}`;
+    s.src = LIB[n];
+    s.onload = ok;
+    s.onerror = () => { delete cargadas[n]; s.remove(); mal(Object.assign(new Error("lib"), {code: "lib"})); };
     document.head.appendChild(s);
   });
 }
-const leerPlanilla = () => leerGviz(`headers=1&gid=${encodeURIComponent(C.planilla.gid)}`).then(desdeGviz);
 
-function desdeGviz(tabla) {
-  const etiquetas = tabla.cols.map((c) => sinTilde(c.label));
+// ---------- Lectura del archivo base (Excel en Google Drive) ----------
+function base64DelResultado(r) {
+  for (const b of r?.content || []) {
+    if (b?.resource?.blob) return b.resource.blob;
+    if (typeof b?.blob === "string") return b.blob;
+  }
+  const textos = [r?.payload, ...(r?.content || []).filter((b) => b?.type === "text").map((b) => { try { return JSON.parse(b.text); } catch (e) { return null; } })];
+  for (const t of textos) {
+    const c = t && typeof t === "object" ? t.content : null;
+    if (typeof c === "string" && c.length > 100 && /^[A-Za-z0-9+/=\s]+$/.test(c.slice(0, 200))) return c;
+  }
+  return null;
+}
+
+async function leerArchivo() {
+  const mcp = await usar("mcp");
+  if (!mcp) throw Object.assign(new Error("sin-mcp"), {code: "sin-mcp"});
+  const [r] = await Promise.all([
+    mcp.callTool("Google Drive", "download_file_content", {fileId: C.archivo.id}, {cache: false}),
+    lib("xlsx")
+  ]);
+  const b64 = base64DelResultado(r);
+  if (!b64) throw Object.assign(new Error("formato"), {code: "formato"});
+  return desdeExcel(b64);
+}
+
+function desdeExcel(b64) {
+  const libro = XLSX.read(b64.replace(/\s+/g, ""), {type: "base64"});
+  const hoja = libro.Sheets[C.archivo.hoja] || libro.Sheets[libro.SheetNames[0]];
+  return desdeTabla(XLSX.utils.sheet_to_json(hoja, {header: 1, raw: true, defval: null}));
+}
+
+function desdeTabla(tabla) {
+  const [cab = [], ...resto] = tabla;
+  const etiquetas = cab.map((c) => sinTilde(c));
   const idx = (n) => etiquetas.indexOf(sinTilde(n));
   const pos = Object.fromEntries(Object.entries(C.columnas).map(([k, n]) => [k, idx(n)]));
   const posAn = AN.map(idx);
   const faltan = Object.entries(pos).filter(([, i]) => i < 0).map(([k]) => C.columnas[k]).concat(AN.filter((a, i) => posAn[i] < 0));
-  if (faltan.length) throw new Error("Faltan columnas en la planilla: " + faltan.join(", "));
-  const val = (c, i) => (i >= 0 && c[i] ? c[i].v : null);
-  const txt = (c, k) => String(val(c, pos[k]) ?? "").trim();
+  if (faltan.length) throw Object.assign(new Error("Faltan columnas en el archivo base: " + faltan.join(", ")), {code: "columnas"});
   const num = (x) => typeof x === "number" ? x : (x == null || x === "" ? 0 : Number(String(x).replace(/\./g, "").replace(",", ".")) || 0);
-  return tabla.rows.map((r) => r.c || []).map((c) => ({
-    pais: txt(c, "pais"), madre: txt(c, "madre"), agencia: txt(c, "agencia"), res: txt(c, "res"), zona: txt(c, "zona"),
-    v: Object.fromEntries(AN.map((a, i) => [a, num(val(c, posAn[i]))]))
-  })).filter((f) => f.pais && sinTilde(f.pais) !== sinTilde(C.columnas.pais));
+  const txt = (f, k) => String(f[pos[k]] ?? "").trim();
+  return resto.filter((f) => f && f.length).map((f) => ({
+    pais: txt(f, "pais"), madre: txt(f, "madre"), agencia: txt(f, "agencia"), res: txt(f, "res"), zona: txt(f, "zona"),
+    v: Object.fromEntries(AN.map((a, i) => [a, num(f[posAn[i]])]))
+  })).filter((f) => f.pais);
+}
+
+// Límite de filas que lee el panel (archivo.maxFilas en config.js)
+let filasEnArchivo = 0;
+function limitar(lista) {
+  filasEnArchivo = lista.length;
+  const max = Number(C.archivo.maxFilas) || Infinity;
+  return lista.length > max ? lista.slice(0, max) : lista;
 }
 
 function desdeRespaldo() {
@@ -113,21 +169,162 @@ function desdeRespaldo() {
   });
 }
 
+function mensajeError(e) {
+  const c = e && e.code;
+  if (c === "columnas") return e.message + ".";
+  if (c === "held_export" && e.message) return e.message;
+  if (c === "sin-mcp" && !window.claude) return "Esta copia del panel no puede leer el archivo base en Google Drive: para ver los datos al día, ábrelo en claude.ai.";
+  if (["sin-mcp", "not_granted", "capability_disabled", "capability_removed", "held_export"].includes(c))
+    return "Esta vista no puede leer Google Drive. Abre el panel en claude.ai con tu cuenta.";
+  if (c === "server_not_connected" || c === "selection_required") return "Google Drive no está conectado. Conéctalo en claude.ai → Configuración → Conectores y pulsa Actualizar datos.";
+  if (c === "needs_reauth") return "Tu conexión con Google Drive venció. Vuelve a conectarla en claude.ai → Configuración → Conectores y pulsa Actualizar datos.";
+  if (c === "not_in_manifest" || c === "approval_required" || c === "consent_required") return "El panel necesita tu permiso para leer el archivo base en Google Drive. Pulsa Actualizar datos y acepta.";
+  if (c === "blocked_by_policy") return "La lectura de Google Drive no está disponible para tu cuenta en este panel.";
+  if (c === "tool_error") return "Google Drive no entregó el archivo base. Revisa que tu cuenta pueda abrirlo.";
+  if (c === "server_unavailable" || c === "rate_limited") return "Google Drive no respondió. Intenta de nuevo en un momento.";
+  if (c === "lib") return "No se pudo cargar el lector de Excel. Revisa tu conexión a internet.";
+  if (c === "formato") return "Google Drive entregó el archivo en un formato que el panel no reconoce.";
+  if (c === "vacio") return "El archivo base no tiene filas con datos.";
+  return T.errorCarga;
+}
+
+let origen = "", enCurso = false, primera = true, ultimoEstado = "";
+const hora = () => new Date().toLocaleTimeString(C.moneda.idioma, {hour: "2-digit", minute: "2-digit"});
+function ponerEstado(t) { $("estado-datos").textContent = t; }
+function boton(id, ocupado, texto) {
+  const b = $(id); if (!b) return;
+  b.disabled = ocupado; b.setAttribute("aria-busy", String(ocupado));
+  b.querySelector("span").textContent = texto;
+}
+
 async function cargar() {
+  if (enCurso) return;
+  enCurso = true;
+  boton("b-actualizar", true, T.actualizando);
+  ponerEstado(T.leyendo);
+  const ajustes = leerAjustesGuardados().catch(() => 0);
   const aviso = $("aviso");
-  aviso.hidden = true;
-  const ajustes = leerConfigHoja();
   try {
-    filas = await leerPlanilla();
+    const nuevas = limitar(await leerArchivo());
+    if (!nuevas.length) throw Object.assign(new Error("vacio"), {code: "vacio"});
+    filas = nuevas; origen = "vivo";
+    const nf0 = (x) => nf.format(x);
+    ultimoEstado = `${T.leidoA} ${hora()} · ${nf0(nuevas.length)} ${T.filas}`;
+    if (filasEnArchivo > nuevas.length) {
+      aviso.textContent = `El archivo base tiene ${nf0(filasEnArchivo)} filas con datos. El panel lee solo las primeras ${nf0(nuevas.length)}; las demás no se cuentan en las cifras.`;
+      aviso.hidden = false;
+    } else aviso.hidden = true;
   } catch (e) {
-    const r = C.usarRespaldo ? desdeRespaldo() : null;
-    filas = r || [];
-    aviso.textContent = (e && /Faltan columnas/.test(e.message) ? e.message + ". " : "") + (r ? `${T.respaldo} ${window.PANEL_RESPALDO.fecha}.` : T.errorCarga);
+    let extra = "";
+    if (origen === "vivo") extra = " " + T.mantiene;
+    else {
+      const r = C.usarRespaldo ? desdeRespaldo() : null;
+      filas = r || []; origen = r ? "respaldo" : "";
+      if (r) extra = ` ${T.respaldo} ${window.PANEL_RESPALDO.fecha}.`;
+      ultimoEstado = r ? `${T.respaldo} ${window.PANEL_RESPALDO.fecha}` : "";
+    }
+    aviso.textContent = mensajeError(e) + extra;
     aviso.hidden = false;
   }
+  ponerEstado(ultimoEstado);
   if (await ajustes) aplicarConfig();
   dibujar();
-  window.dispatchEvent(new Event("panel-listo"));
+  enCurso = false;
+  boton("b-actualizar", false, T.actualizar);
+  if (primera) { primera = false; window.dispatchEvent(new Event("panel-listo")); }
+}
+
+// ---------- Descargar PDF ----------
+// Copia el panel como imagen y lo reparte en páginas A4 sin cortar las tarjetas.
+function fijarEstilosSvg(doc) {
+  const props = ["fill", "stroke", "stroke-dasharray", "stroke-width", "font-size", "font-family", "font-weight", "opacity"];
+  doc.querySelectorAll("svg").forEach((svg) => {
+    svg.setAttribute("width", svg.clientWidth); svg.setAttribute("height", svg.clientHeight);
+    svg.querySelectorAll("*").forEach((el) => {
+      const cs = doc.defaultView.getComputedStyle(el);
+      props.forEach((p) => el.style.setProperty(p, cs.getPropertyValue(p)));
+    });
+  });
+  // Las listas desplegables se copian como texto simple (html2canvas las dibuja descentradas)
+  doc.querySelectorAll(".filtros select").forEach((sel) => {
+    const t = doc.createElement("span");
+    t.className = "sel-pdf";
+    t.textContent = sel.options[sel.selectedIndex]?.text || "";
+    sel.replaceWith(t);
+  });
+}
+
+async function crearPdf() {
+  await Promise.all([lib("canvas"), lib("pdf")]);
+  const hoja = document.querySelector(".pagina");
+  const fondo = /^#[0-9a-f]{6}$/i.test(String(C.colores.fondo).trim()) ? String(C.colores.fondo).trim() : "#ffffff";
+  // Oculta los botones mientras se copia el panel
+  document.body.classList.add("imprimiendo");
+  let lienzo, cortes, ancho;
+  try {
+    lienzo = await html2canvas(hoja, {scale: 2, backgroundColor: fondo, logging: false, onclone: (doc) => {
+      fijarEstilosSvg(doc);
+      // Los cortes de página se miden en la copia que se dibuja, no en la pantalla
+      const h = doc.querySelector(".pagina"), arriba = h.getBoundingClientRect().top;
+      ancho = h.offsetWidth;
+      cortes = [...h.querySelectorAll(".encabezado, .contenido > *:not([hidden])")].map((b) => b.getBoundingClientRect().top - arriba);
+    }});
+  } finally { document.body.classList.remove("imprimiendo"); }
+
+  const {jsPDF} = window.jspdf;
+  const pdf = new jsPDF({orientation: "p", unit: "pt", format: "a4"});
+  const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 20;
+  const k = (pw - 2 * m) / lienzo.width;                 // puntos por píxel del lienzo
+  const altoPag = Math.floor((ph - 2 * m) / k);          // píxeles del lienzo que caben en una página
+  const esc = lienzo.width / ancho;
+  cortes = cortes.map((y) => Math.round(y * esc)).filter((y) => y > 0);
+  let y0 = 0, n = 0;
+  while (y0 < lienzo.height - 4) {
+    const lim = y0 + altoPag;
+    let y1 = lienzo.height;
+    if (lim < lienzo.height) {
+      const c = cortes.filter((y) => y > y0 && y <= lim).pop();
+      y1 = c && c - y0 > altoPag * 0.3 ? c : lim;
+    }
+    const trozo = document.createElement("canvas");
+    trozo.width = lienzo.width; trozo.height = y1 - y0;
+    const ctx = trozo.getContext("2d");
+    ctx.fillStyle = fondo; ctx.fillRect(0, 0, trozo.width, trozo.height);
+    ctx.drawImage(lienzo, 0, y0, lienzo.width, y1 - y0, 0, 0, lienzo.width, y1 - y0);
+    if (n++) pdf.addPage();
+    pdf.setFillColor(fondo); pdf.rect(0, 0, pw, ph, "F");
+    pdf.addImage(trozo.toDataURL("image/jpeg", 0.92), "JPEG", m, m, pw - 2 * m, (y1 - y0) * k);
+    y0 = y1;
+  }
+  return pdf;
+}
+
+async function descargarPdf() {
+  const aviso = $("aviso-pdf");
+  aviso.hidden = true;
+  boton("b-pdf", true, T.preparandoPdf);
+  try {
+    const dl = await usar("downloads", 8000);
+    if (!dl && window.claude) throw Object.assign(new Error("sin-descargas"), {code: "sin-descargas"});
+    const pdf = await crearPdf();
+    const d = new Date(), dd = (x) => String(x).padStart(2, "0");
+    const nombre = `${C.titulo} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}.pdf`.replace(/[\\/:*?"<>|]+/g, " ");
+    if (dl) await dl.save({filename: nombre, data: pdf.output("blob")});
+    else pdf.save(nombre);   // fuera de claude.ai (por ejemplo, GitHub Pages) el navegador lo descarga directo
+  } catch (e) {
+    const c = e && e.code;
+    if (c !== "declined") {
+      aviso.textContent =
+        ["sin-descargas", "unavailable", "not_granted", "capability_disabled", "capability_removed"].includes(c) ? "Descargar PDF no está disponible en esta vista. Abre el panel en claude.ai con tu cuenta." :
+        c === "host_unavailable" ? "Esta app no puede guardar archivos. Abre el panel en un navegador o en un computador." :
+        c === "rate_limited" ? "Ya hay una descarga esperando tu confirmación." :
+        c === "lib" ? "No se pudo cargar el generador de PDF. Revisa tu conexión a internet." :
+        "No se pudo crear el PDF. Intenta de nuevo.";
+      aviso.hidden = false;
+    }
+  } finally {
+    boton("b-pdf", false, T.pdf);
+  }
 }
 
 // ---------- Selecciones ----------
@@ -361,6 +558,9 @@ function conectar() {
     dibujarDona($("g-dona"));
   });
   ro.observe(document.body);
+  $("b-actualizar").addEventListener("click", cargar);
+  $("b-pdf").addEventListener("click", descargarPdf);
+  $("b-admin").addEventListener("click", () => { if (location.hash === "#admin") window.dispatchEvent(new Event("hashchange")); else location.hash = "admin"; });
 }
 
 // Recuerda los filtros elegidos en este navegador
@@ -377,12 +577,15 @@ function recuperar(d) {
   if (!AN.includes(est.dona)) est.dona = AN[0];
 }
 
-window.PANEL = {C, leerAjuste, ponerAjuste, esColor, redibujar: () => { aplicarConfig(); dibujar(); }};
+window.PANEL = {C, leerAjuste, leerFabrica: (k) => leerAjuste(k, FABRICA), ponerAjuste, esColor, guardarAjustes, desdeExcel, crearPdf, redibujar: () => { aplicarConfig(); dibujar(); }};
 
 function iniciar(d) {
   recuperar(d);
   aplicarConfig();
   conectar();
+  // Muestra al instante la copia guardada y luego lee el archivo base en vivo
+  const r = C.usarRespaldo ? desdeRespaldo() : null;
+  if (r) { filas = r; origen = "respaldo"; ultimoEstado = `${T.respaldo} ${window.PANEL_RESPALDO.fecha}`; dibujar(); }
   cargar();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(iniciar) : iniciar(window.claude?.hot?.data ?? {});

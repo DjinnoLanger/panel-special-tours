@@ -1,6 +1,6 @@
-// Administrador del panel: se abre agregando #admin al final del enlace.
-// Los cambios se ven al instante en el panel. Para que queden guardados para todos,
-// se copian a la pestaña CONFIG de la planilla con el botón "Copiar para la planilla".
+// Administrador del panel: se abre con el botón "Administrar" (o con #admin al final del enlace).
+// Los cambios se ven al instante en el panel. Con "Guardar para todos" quedan guardados
+// en la base de datos del panel y los ve cualquiera que lo abra.
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -37,19 +37,17 @@ function abrir() {
     <div class="adm-cab"><h2>Administrar panel</h2><a href="#" class="adm-cerrar" id="adm-cerrar" aria-label="Cerrar">×</a></div>
     <ol class="adm-pasos">
       <li>Cambia los textos o colores. El panel muestra cada cambio al instante.</li>
-      <li>Pulsa <b>Copiar para la planilla</b>.</li>
-      <li>Abre tu planilla, ve a la pestaña <b>CONFIG</b>, haz clic en la celda A1 y pega (Ctrl+V).</li>
+      <li>Pulsa <b>Guardar para todos</b>. Desde ese momento, todos los que abran el panel lo ven así.</li>
     </ol>
-    <p class="adm-nota">Hasta que pegues en la planilla, los cambios solo se ven en esta pantalla.</p>
+    <p class="adm-nota">Solo el dueño y los editores del panel pueden guardar. Hasta que guardes, los cambios solo se ven en tu pantalla.</p>
     <div class="adm-botones">
-      <button type="button" id="adm-copiar" class="adm-primario">Copiar para la planilla</button>
+      <button type="button" id="adm-guardar" class="adm-primario">Guardar para todos</button>
       <button type="button" id="adm-deshacer">Deshacer cambios</button>
+      <button type="button" id="adm-fabrica">Valores originales</button>
     </div>
     <p class="adm-estado" id="adm-estado" role="status"></p>
-    <textarea id="adm-texto" class="adm-texto" readonly hidden aria-label="Texto para pegar en la planilla"></textarea>
     ${esquema().map((g) => `<details class="adm-grupo"${g.cerrado ? "" : " open"}><summary>${esc(g.titulo)}</summary>${g.campos.map(([k, rot, tipo]) => campo(k, rot, tipo)).join("")}</details>`).join("")}
-    <p class="adm-nota"><a id="adm-planilla" target="_blank" rel="noopener">Abrir la planilla</a></p>`;
-  $("adm-planilla").href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(P.C.planilla.id)}/edit`;
+`;
   panel.hidden = false;
   document.body.classList.add("con-admin");
 }
@@ -69,14 +67,8 @@ function cerrar() {
   document.body.classList.remove("con-admin");
 }
 
-function textoParaPlanilla() {
-  const P = window.PANEL;
-  const filas = esquema().flatMap((g) => g.campos.map(([k, rot]) => [k, P.leerAjuste(k) ?? "", g.titulo === "Otros textos de la pantalla" ? "Texto de la pantalla" : rot]));
-  const limpio = (x) => String(x).replace(/[\t\r\n]+/g, " ");
-  return [["Ajuste", "Valor", "Qué cambia"], ...filas].map((f) => f.map(limpio).join("\t")).join("\n");
-}
-
-function estado(t) { $("adm-estado").textContent = t; }
+const claves = () => esquema().flatMap((g) => g.campos.map(([k]) => k));
+function estado(t, error) { const e = $("adm-estado"); e.textContent = t; e.classList.toggle("error", !!error); }
 
 document.addEventListener("input", (e) => {
   const el = e.target;
@@ -94,17 +86,22 @@ document.addEventListener("click", async (e) => {
     original.forEach(([k, v]) => window.PANEL.ponerAjuste(k, v ?? ""));
     window.PANEL.redibujar(); abrir(); estado("Volviste a los valores que tenía el panel al abrir el administrador.");
   }
-  if (e.target.id === "adm-copiar") {
-    const t = textoParaPlanilla();
+  if (e.target.id === "adm-fabrica") {
+    claves().forEach((k) => window.PANEL.ponerAjuste(k, window.PANEL.leerFabrica(k) ?? ""));
+    window.PANEL.redibujar(); abrir(); estado("Volviste a los valores originales del panel. Pulsa Guardar para todos para dejarlos así.");
+  }
+  if (e.target.id === "adm-guardar") {
+    const b = e.target, P = window.PANEL;
+    b.disabled = true; b.textContent = "Guardando…"; estado("");
     try {
-      await navigator.clipboard.writeText(t);
-      $("adm-texto").hidden = true;
-      estado("Copiado. Ahora pégalo en la celda A1 de la pestaña CONFIG.");
+      await P.guardarAjustes(Object.fromEntries(claves().map((k) => [k, String(P.leerAjuste(k) ?? "")])));
+      original = null; original = claves().map((k) => [k, P.leerAjuste(k)]);
+      estado("Guardado. Todos los que abran el panel verán estos cambios.");
     } catch (err) {
-      const ta = $("adm-texto");
-      ta.value = t; ta.hidden = false; ta.focus(); ta.select();
-      estado("No pude copiar solo. Copia el texto de abajo (Ctrl+C) y pégalo en la celda A1 de la pestaña CONFIG.");
-    }
+      estado(err && err.code === "sin-db"
+        ? (window.claude ? "No se puede guardar en esta vista. Abre el panel en claude.ai con tu cuenta." : "Esta copia del panel no puede guardar para todos. Los cambios se guardan desde el panel en claude.ai.")
+        : "No se pudo guardar. Solo el dueño o los editores del panel pueden guardar cambios.", true);
+    } finally { b.disabled = false; b.textContent = "Guardar para todos"; }
   }
 });
 

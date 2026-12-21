@@ -1,7 +1,7 @@
-// Copia de respaldo de la hoja BBDD, tomada el 18-12-2026.
-// El panel la usa solo si no logra leer la planilla en vivo.
+// Copia de respaldo de la hoja BBDD, tomada el 21-12-2026.
+// El panel la usa solo si no logra leer el archivo base en vivo.
 window.PANEL_RESPALDO = {
-  fecha: "18-12-2026",
+  fecha: "21-12-2026",
   columnas: ["pais","madre","agencia","prog","res","zona","2025","2026","2027"],
   filas: [
     ["CHILE", "ADSMUNDO", "ADSMUNDO", "Especial", "Individuales", "Europa", 2897.88, 0.0, 0.0],

@@ -1,11 +1,8 @@
 // ============================================================
 //  CONFIGURACIÓN DEL PANEL
-//  Este es el único archivo que necesitas tocar para cambiar
-//  textos, colores y de dónde se leen los datos.
-//  Después de editarlo, guarda y recarga la página.
-//
-//  Lo que pongas en la pestaña CONFIG de la planilla (desde el
-//  administrador, enlace terminado en #admin) reemplaza estos valores.
+//  Valores de fábrica: textos, colores y de dónde se leen los datos.
+//  Lo que guardes desde el botón "Administrar" del panel
+//  reemplaza estos valores para todos los que abren el panel.
 // ============================================================
 
 window.PANEL_CONFIG = {
@@ -17,22 +14,22 @@ window.PANEL_CONFIG = {
 
   // Bloque de la derecha del encabezado. Deja correo en "" para no mostrarlo.
   contacto: {
-    nombre: "CONTACTOS SPECIALTOURS",
+    nombre: "SPECIAL TOURS by DJL",
     correo: "",
     iniciales: "CO"
   },
 
-  // ---------- Planilla de Google (base de datos) ----------
-  // El ID es la parte larga del enlace de la planilla:
-  // https://docs.google.com/spreadsheets/d/  ESTE_ID  /edit
-  // La planilla debe poder verse con el enlace ("Cualquier persona con el enlace").
-  planilla: {
+  // ---------- Archivo base (Excel en Google Drive) ----------
+  // El ID es la parte larga del enlace del archivo en Drive:
+  // https://drive.google.com/file/d/  ESTE_ID  /view
+  // El panel lo lee con el conector de Google Drive de quien lo abre.
+  archivo: {
     id: "1tVzYCNYuqChPR5BdjnEnCDU8icbppwH2",
-    gid: "420076012",           // número de la pestaña BBDD (aparece como gid= en el enlace)
-    pestanaAjustes: "CONFIG"    // pestaña con los ajustes que guardas desde el administrador (#admin)
+    hoja: "BBDD",               // pestaña con los datos
+    maxFilas: 3000              // máximo de filas con datos que lee el panel (sin contar la fila de títulos)
   },
 
-  // Si no se puede leer la planilla en vivo, el panel muestra la copia de datos-respaldo.js.
+  // Si no se puede leer el archivo en vivo, el panel muestra la copia de datos-respaldo.js.
   usarRespaldo: true,
 
   // Nombres de las columnas tal como aparecen en la fila 1 de la hoja.
@@ -116,6 +113,15 @@ window.PANEL_CONFIG = {
     zona: "Zona",
     sinDatos: "No hay ventas para estos filtros.",
     respaldo: "Mostrando la copia guardada del",
-    errorCarga: "No se pudo leer la planilla. Revisa que se pueda ver con el enlace."
+    errorCarga: "No se pudo leer el archivo base en Google Drive.",
+    actualizar: "Actualizar datos",
+    actualizando: "Leyendo…",
+    pdf: "Descargar PDF",
+    preparandoPdf: "Preparando PDF…",
+    administrar: "Administrar",
+    leyendo: "Leyendo el archivo base en Google Drive…",
+    leidoA: "Datos leídos del archivo base a las",
+    filas: "filas",
+    mantiene: "Se mantienen los últimos datos leídos."
   }
 };

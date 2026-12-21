@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Special Tours Panel de Ventas</title>
-<meta name="claude:search" content="Panel de ventas de un mayorista de turismo con encabezado azul petróleo, filtros por país, año, año a comparar, agencia madre, agencia e individuales o grupos, y tres cifras clave: venta del año, venta de la agencia y participación de mercado. Incluye gráfico de barras de venta por zona, comparación de la agencia contra el resto del mercado y un gráfico de dona de participación por zona geográfica. Tiene una pantalla para administrar textos y colores. También sirve como dashboard comercial o tablero de ventas por mercado.">
+<meta name="claude:search" content="Panel de ventas de un mayorista de turismo que lee su archivo base de Excel, con encabezado azul petróleo, botones para actualizar datos, descargar en PDF y administrar, filtros por país, año, año a comparar, agencia madre, agencia e individuales o grupos, y tres cifras clave: venta del año, venta de la agencia y participación de mercado. Incluye gráfico de barras de venta por zona, comparación de la agencia contra el resto del mercado y un gráfico de dona de participación por zona geográfica. Su administrador cambia textos y colores para todos. También sirve como dashboard comercial o tablero de ventas por mercado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,16 +18,25 @@
     <p class="ante" data-t="antetitulo">Datos de ventas</p>
     <h1 data-t="titulo">Special Tours Panel de Ventas</h1>
     <p class="sub" data-t="subtitulo">Mercado completo · venta 2025, 2026 y 2027 · montos en dólares</p>
+    <p class="estado-datos" id="estado-datos" role="status"></p>
   </div>
-  <div class="contacto" id="contacto">
-    <div class="contacto-txt"><strong id="contacto-nombre"></strong><span id="contacto-correo"></span></div>
-    <span class="avatar" id="contacto-ini"></span>
+  <div class="lado">
+    <div class="contacto" id="contacto">
+      <div class="contacto-txt"><strong id="contacto-nombre"></strong><span id="contacto-correo"></span></div>
+      <span class="avatar" id="contacto-ini"></span>
+    </div>
+    <div class="acciones no-pdf">
+      <button type="button" id="b-actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-t="actualizar">Actualizar datos</span></button>
+      <button type="button" id="b-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span data-t="pdf">Descargar PDF</span></button>
+      <button type="button" id="b-admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-t="administrar">Administrar</span></button>
+    </div>
   </div>
 </header>
 
 <main class="contenido">
 
   <p id="aviso" class="aviso" hidden></p>
+  <p id="aviso-pdf" class="aviso no-pdf" role="alert" hidden></p>
 
   <section class="tarjeta filtros" aria-label="Filtros">
     <label class="f-pais"><span data-t="pais">País</span><select id="f-pais"></select></label>
