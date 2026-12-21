@@ -127,6 +127,9 @@ window.PANEL_CONFIG = {
     agenciaLeyenda: "Agencia",
     restoLeyenda: "Resto",
     partZona: "Participación de la agencia por zona vs mercado",
+    colAgencia: "Agencia",
+    colMercado: "Mercado",        // mercado sin la agencia elegida
+    totalPart: "Total",
     partGeo: "Participación por zona geográfica",
     partGeoNota: "Venta del mercado según zona. Porcentaje de participación por año.",
     variacion: "Variación",

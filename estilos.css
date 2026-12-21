@@ -203,3 +203,11 @@ html.abierto .puerta{display:none}
 .puerta-caja button{height:48px;margin-top:6px;border:0;border-radius:12px;background:var(--enc-desde,#E20031);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .puerta-caja button:disabled{opacity:.7;cursor:wait}
 .puerta-estado{margin:0;min-height:18px;color:#c0262d;font-size:14px}
+
+/* Tabla de participación: año arriba y columnas Agencia / Mercado debajo */
+table.part th.anio{text-align:center;color:var(--texto);font-weight:600;border-bottom:0;padding-bottom:2px}
+table.part th.ini,table.part td.ini{padding-left:18px}
+table.part th.mer,table.part td.mer{padding-left:10px}
+table.part .pbar{width:64px}
+table.part td.ini .pista b{background:var(--agencia)}
+table.part td.mer .pista b{background:var(--resto)}

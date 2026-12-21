@@ -546,13 +546,27 @@ function tablaZona(zS, totS, A, P) {
 function tablaPart(zS, zM) {
   const t = $("t-part");
   if (!zS.length) { t.innerHTML = `<tr><td class="vacio">${esc(T.sinDatos)}</td></tr>`; return; }
-  const mapaM = new Map(zM.map((z) => [z.zona, z.v]));
-  t.className = "stack";
-  t.innerHTML = `<thead><tr><th>${esc(T.zona)}</th>${AN.map((a) => `<th class="n">${esc(a)}</th>`).join("")}</tr></thead><tbody>` +
-    zS.map((z) => `<tr><td class="z">${esc(nombreZona(z.zona))}</td>${AN.map((a) => {
-      const m = mapaM.get(z.zona)?.[a] || 0, p = m ? z.v[a] / m * 100 : 0;
-      return `<td class="n" data-l="${esc(a)}"><span class="pbar">${esc(pf.format(p))}%<span class="pista"><b style="width:${Math.min(100, p).toFixed(1)}%"></b></span></span></td>`;
-    }).join("")}</tr>`).join("") + `</tbody>`;
+  // Por cada año, dos columnas: cómo se reparte entre zonas la venta de la agencia
+  // y la del mercado SIN la agencia elegida (cada columna suma 100%).
+  const mapaS = new Map(zS.map((z) => [z.zona, z.v]));
+  const filas = zM.map((z) => {
+    const ag = {}, me = {};
+    for (const a of AN) { ag[a] = mapaS.get(z.zona)?.[a] || 0; me[a] = Math.max(0, (z.v[a] || 0) - ag[a]); }
+    return {zona: z.zona, ag, me};
+  });
+  const totAg = {}, totMe = {};
+  for (const a of AN) { totAg[a] = filas.reduce((s, f) => s + f.ag[a], 0); totMe[a] = filas.reduce((s, f) => s + f.me[a], 0); }
+  const celda = (a, quien, v, tot, cls) => {
+    const p = tot ? v / tot * 100 : 0;
+    return `<td class="n ${cls}" data-l="${esc(a)} · ${esc(quien)}"><span class="pbar">${tot ? esc(pf.format(p)) + "%" : "—"}<span class="pista"><b style="width:${Math.min(100, p).toFixed(1)}%"></b></span></span></td>`;
+  };
+  const fila = (nombre, f, clase) => `<tr${clase ? ` class="${clase}"` : ""}><td class="z">${esc(nombre)}</td>${AN.map((a) =>
+    celda(a, T.colAgencia, f.ag[a], totAg[a], "ini") + celda(a, T.colMercado, f.me[a], totMe[a], "mer")).join("")}</tr>`;
+  t.className = "stack part";
+  t.innerHTML = `<thead><tr><th rowspan="2">${esc(T.zona)}</th>${AN.map((a) => `<th class="n anio" colspan="2">${esc(a)}</th>`).join("")}</tr>` +
+    `<tr>${AN.map(() => `<th class="n ini">${esc(T.colAgencia)}</th><th class="n mer">${esc(T.colMercado)}</th>`).join("")}</tr></thead><tbody>` +
+    filas.filter((f) => AN.some((a) => f.ag[a] || f.me[a])).map((f) => fila(nombreZona(f.zona), f)).join("") +
+    fila(T.totalPart, {ag: totAg, me: totMe}, "total") + `</tbody>`;
 }
 
 // ---------- Dona ----------
